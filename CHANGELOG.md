@@ -2,6 +2,15 @@
 
 버전 번호는 정수 체계(vNN)를 따릅니다. 새 버전을 맨 위에 추가합니다.
 
+## v140 - 2026-12-14
+- feat: **Cloudflare Pages 배포 지원** - Vercel Hobby 는 약관상 비상업 용도만 허용해서 광고·후원을 붙일 수 없다. Cloudflare 무료 플랜 약관에는 그런 금지 조항이 없어 같은 앱을 Cloudflare Pages 에서도 돌릴 수 있게 했다. Vercel 배포는 그대로 유지한다
+  - `functions/api/prices.js`(Pages Function): Vercel 핸들러와 같은 규칙(GET·HEAD·OPTIONS만, `https://prices.azure.com`만 허용, 400·403·405·502, 1시간 캐시, CORS). 무료 플랜의 요청당 CPU 10ms 한도 때문에 업스트림 본문을 문자열로 읽지 않고 스트림 그대로 넘긴다
+  - `docs/cloudflare-pages.md`: 대시보드 Git 연결, 빌드 설정(`npm run build`, `dist`, `NODE_VERSION=22`), 로컬 확인, 무료 한도
+  - `.gitignore`에 `.wrangler/` 추가
+  - 알려진 점: Cloudflare 에서는 Vercel Analytics 스크립트가 없어 콘솔에 MIME 오류가 한 줄 남고(동작 영향 없음), 연결 배너의 프록시 이름은 `vercel-fn` 으로 표시된다
+- 영향 파일: functions/api/prices.js(신규), test/prices-handler-cf.test.js(신규), docs/cloudflare-pages.md(신규), .gitignore, README.md, CHANGELOG.md
+- 검증: `npm test` **264 pass / 9 skip**, `tsc --noEmit` 0, `vite build` 성공. `wrangler pages dev dist` 로컬 런타임에서 화면 200, `/api/prices` GET 200(직접 호출과 같은 11건)·HEAD 200·OPTIONS 204·403·400·405 확인, 화면 배너 "✓ 연결 정상"
+
 ## v139 - 2026-12-14
 - feat: **파비콘 추가** - 브라우저 탭·북마크에 기본 빈 아이콘이 보였다. 시안 4개 중 "구름 + 가격 막대"를 골랐다. `#0078d4` 바탕의 흰 구름 위에 용량제·절약 플랜·예약 그룹 색 막대 3개를 올려 클라우드 비용 비교를 나타낸다
   - `public/favicon.svg`(원본), `public/favicon.ico`(16·32 PNG 내장), `public/apple-touch-icon.png`(180, iOS가 모서리를 깎으므로 정사각형)

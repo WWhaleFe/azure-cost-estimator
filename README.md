@@ -410,6 +410,13 @@ CLI로 배포하려면: `npm i -g vercel && vercel` (최초 로그인 필요).
 
 `api/prices.js`는 대상 host를 `prices.azure.com`으로 강제해 오픈 프록시 악용을 차단합니다.
 
+
+## Cloudflare Pages 배포 (무료 플랜에서 광고·후원 가능)
+
+Vercel Hobby 는 약관상 비상업 용도만 허용합니다. 광고·후원을 붙일 배포는 Cloudflare Pages 를 씁니다. `functions/api/prices.js` 가 Vercel 의 `api/prices.js` 와 같은 일을 해서 `/api/prices` 가 같은 오리진으로 동작하고, 프런트 코드는 그대로입니다. 연결 방법·빌드 설정·무료 한도는 [docs/cloudflare-pages.md](docs/cloudflare-pages.md)를 보세요.
+
+로컬에서 Cloudflare 런타임으로 확인하려면: `npm run build && npx wrangler@latest pages dev dist`
+
 ---
 
 ## 주의 사항
