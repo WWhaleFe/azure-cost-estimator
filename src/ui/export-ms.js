@@ -41,6 +41,7 @@ function exportMsEstimate() {
   const model = buildMsEstimateModel(rows, {
     planKey,
     currency,
+    formulas:true,
     regionLabelMap: REGION_LABEL,
     calc: calcGroup,
     vmSpec,

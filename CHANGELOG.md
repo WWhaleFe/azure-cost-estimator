@@ -2,6 +2,16 @@
 
 버전 번호는 정수 체계(vNN)를 따릅니다. 새 버전을 맨 위에 추가합니다.
 
+## v138 - 2026-12-14
+- feat: **기본 엑셀 내보내기의 월·연 비용과 합계를 수식으로 저장** - 엑셀에서 단가·Qty·Hours를 고치면 월·연 비용과 합계가 다시 계산되게 했다. 계산된 숫자도 셀 값으로 보존해 재계산하지 않는 뷰어에서도 금액이 보인다
+  - 일반 요금은 단가×Qty×Hours, 연 비용은 월 비용×12, 그룹별 월·연 합계는 SUM 수식이다. 데이터가 없으면 합계에 숫자 0을 넣는다
+  - 월 정액은 단가 칸에 월 단가(/월 표시)를 넣고 월 비용=단가×Qty로 계산해 Hours를 무시한다. 무료 허용량은 MAX(0, Qty×Hours-무료 허용량)로 뺀다
+  - 월 정액 표시 서식을 유지하고 Remark에 계산 방식을 안내한다. null 셀의 객체 검사도 보완했다
+  - MS 형식 내보내기의 Total은 항목과 Support 행을 더하는 F·G열 SUM 수식이다. 수식 옵션의 기본값은 꺼짐으로 원본 파일과의 문자 단위 비교를 유지한다
+  - CSV는 가격 열이 없어 수식 대상이 아니다(Region·분류·ServiceCategory·SKU·Qty·Hours·Options만 저장)
+- 영향 파일: src/ui/excel-formula.js(신규), src/ui/export-csv.js, test/excel-formula.test.js(신규), src/ui/ms-estimate.js, src/ui/export-ms.js, test/ms-estimate-export.test.js, README.md, CHANGELOG.md
+- 검증: `npm test` **247 pass / 9 skip**(기본 엑셀 수식 테스트 18개, MS Total 수식 테스트 3개 포함), `npx tsc --noEmit` 통과, `npm run build` 성공
+
 ## v137 - 2026-12-14
 - feat: **Vercel Web Analytics 추가** - 방문자 수를 몰라서 광고·후원 수익화 여부를 판단할 수 없었다. `index.html` `<head>`에 Vercel 공식 HTML 스니펫(`window.va` 큐 + `/_vercel/insights/script.js` defer)을 넣었다. 의존성 추가 없음
   - 쿠키 없이 익명 방문 정보만 집계, 견적 표 내용은 보내지 않는다. README 주의 사항의 "외부 송신 없음" 문구를 이에 맞게 고쳤다

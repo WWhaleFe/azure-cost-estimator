@@ -156,6 +156,18 @@ describe('견적 행 → MS 모델', () => {
     expect(m.items[0].monthly).toBe(137.24);      // 0.188 × 730 = 137.24
     expect(m.totalMonthly).toBe(137.24);
     expect(m.totalUpfront).toBe(0);
+    expect(m.formulas).toBeUndefined();
+    expect(buildMsEstimateParts(m)['xl/worksheets/sheet1.xml']).not.toContain('<f>');
+  });
+
+  it.each([0,1,3])('수식 옵션을 켜면 %i개 항목과 Support를 Total SUM에 포함한다', count => {
+    const m = buildMsEstimateModel(Array(count).fill(vmRow), { calc, formulas:true, supportMonthly:12.34, supportUpfront:56.78 });
+    expect(m.formulas).toBe(true);
+    const sheet = buildMsEstimateParts(m)['xl/worksheets/sheet1.xml'];
+    const rSupport=4+count,rTotal=rSupport+4;
+    expect(sheet).toContain(`<c r="F${rTotal}" s="15"><f>SUM(F4:F${rSupport})</f><v>${m.totalMonthly}</v></c>`);
+    expect(sheet).toContain(`<c r="G${rTotal}" s="15"><f>SUM(G4:G${rSupport})</f><v>${m.totalUpfront}</v></c>`);
+    expect(sheet.match(/<f>/g)).toHaveLength(2);
   });
 
   it('서비스가 안 정해진 행은 빠진다', () => {

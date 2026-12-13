@@ -6,6 +6,7 @@
 import { REGION_LABEL } from '../core/config.js';
 import { buildSkuAndDetail } from '../core/resolver-engine.js';
 import { SERVICE_CATEGORY_ORDER } from './service-order.js';
+import { priceFormulaCells, totalFormulaCell } from './excel-formula.js';
 import {
   CSV_HEADER, CSV_SKU_OPTION_KEY, csvRowToLine, buildOptionGuide, buildTemplateCsv,
 } from './csv-template.js';
@@ -51,19 +52,21 @@ document.getElementById('btnExport').addEventListener('click',async ()=>{
   let totals={};enabledGroups.forEach(g=>{totals[g.totMKey]=0;totals[g.totYKey]=0;});
   getViewRows().forEach((r,idx)=>{
     const qty=Number(r.qty)||0,usage=Number(r.usage)||0;
-    const calc=(it)=>{if(!it)return['','',''];const d=calcGroup(it,qty,usage);if(!d)return['','',''];return[d.unit,d.monthly,d.year];};
     const isDiskProv=r.serviceCategory==='Disk'&&(r.options.diskSubType==='프리미엄 SSD v2'||r.options.diskSubType==='Ultra Disk');
     const skuForExport=isDiskProv?(r.options.diskSizeGiB?`${r.options.diskSizeGiB}GiB`:''):r.skuName;
     const row=[idx+1,REGION_LABEL[r.region]||r.region,r.category,r.serviceCategory,skuForExport,r.detail,qty,usage];
-    enabledGroups.forEach(g=>{const[u,m,y]=calc(r[g.itemKey]);row.push(u,m,y);if(typeof m==='number'){totals[g.totMKey]+=m;totals[g.totYKey]+=y;}});
+    enabledGroups.forEach((g,gi)=>{const it=r[g.itemKey],d=calcGroup(it,qty,usage);row.push(...priceFormulaCells(it,d,6+idx,8+gi*3));if(d){totals[g.totMKey]+=d.monthly;totals[g.totYKey]+=d.year;}});
     data.push(row);
   });
-  const tr=['Total','','','','','','',''];enabledGroups.forEach(g=>{tr.push('',totals[g.totMKey],totals[g.totYKey]);});data.push(tr);
+  const lastRow=data.length;
+  const tr=['Total','','','','','','',''];enabledGroups.forEach((g,gi)=>{tr.push('',totalFormulaCell(9+gi*3,6,lastRow,totals[g.totMKey]),totalFormulaCell(10+gi*3,6,lastRow,totals[g.totYKey]));});data.push(tr);
   data.push([]);data.push(['[Remark]']);
   data.push(['1. Azure Retail Prices API의 공시 가격이며, EA 등 별도 할인은 반영되지 않습니다.']);
   data.push(['2. 절약 플랜/예약 단가는 시간당 환산 단가입니다.']);
   data.push(['3. 프리미엄 SSD P30 이상: 용량제열=PAYG, 예약 1년열=RI 1Y 단가 (자동 표시). P1~P20은 RI 미지원.']);
-  const ws=XLSX.utils.aoa_to_sheet(data);
+  data.push(["4. 단가에 '/월'이 붙은 항목(관리 디스크, VPN Gateway 등 월 정액)은 월 단가×Qty로 계산하며 사용량(Hours)은 쓰지 않습니다."]);
+  const ws=XLSX.utils.aoa_to_sheet(data.map(row=>row.map(cell=>cell&&typeof cell==='object'?cell.v:cell)));
+  data.forEach((row,r)=>row.forEach((cell,c)=>{if(cell&&typeof cell==='object')Object.assign(ws[XLSX.utils.encode_cell({r,c})],cell);}));
   const bA={top:{style:'thin',color:{rgb:'BFBFBF'}},bottom:{style:'thin',color:{rgb:'BFBFBF'}},left:{style:'thin',color:{rgb:'BFBFBF'}},right:{style:'thin',color:{rgb:'BFBFBF'}}};
   const tSt={font:{bold:true,sz:16,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'305496'}},alignment:{horizontal:'center',vertical:'center'}};
   const sSt={font:{italic:true,sz:10,color:{rgb:'595959'}},alignment:{horizontal:'left'}};
@@ -75,12 +78,12 @@ document.getElementById('btnExport').addEventListener('click',async ()=>{
   if(ws['A2'])ws['A2'].s=sSt;
   const tC=8+enabledGroups.length*3;
   for(let c=0;c<tC;c++){const a3=XLSX.utils.encode_cell({r:3,c}),a4=XLSX.utils.encode_cell({r:4,c});let color='305496';if(c>=8){const gi=Math.floor((c-8)/3);if(gi<enabledGroups.length)color=enabledGroups[gi].color;}if(!ws[a3])ws[a3]={v:''};ws[a3].s=hSt(color);if(!ws[a4])ws[a4]={v:''};ws[a4].s=hSt(color);}
-  for(let i=0;i<getViewRows().length;i++){const ri=5+i;for(let c=0;c<tC;c++){const addr=XLSX.utils.encode_cell({r:ri,c});if(!ws[addr])ws[addr]={v:''};if(c>=6&&typeof ws[addr].v==='number')ws[addr].s=nSt;else ws[addr].s={...dSt,alignment:{...dSt.alignment,horizontal:c===0?'center':'left'}};}}
+  for(let i=0;i<getViewRows().length;i++){const ri=5+i;for(let c=0;c<tC;c++){const addr=XLSX.utils.encode_cell({r:ri,c});if(!ws[addr])ws[addr]={v:''};if(c>=6&&typeof ws[addr].v==='number')ws[addr].s=ws[addr].z?{...nSt,numFmt:ws[addr].z}:nSt;else ws[addr].s={...dSt,alignment:{...dSt.alignment,horizontal:c===0?'center':'left'}};}}
   const tri=5+getViewRows().length;for(let c=0;c<tC;c++){const addr=XLSX.utils.encode_cell({r:tri,c});if(!ws[addr])ws[addr]={v:''};ws[addr].s=totSt;}
   ws['!cols']=[{wch:4},{wch:14},{wch:24},{wch:22},{wch:18},{wch:36},{wch:6},{wch:12},...enabledGroups.flatMap(()=>[{wch:13},{wch:16},{wch:16}])];
   ws['!rows']=[];ws['!rows'][0]={hpt:28};ws['!rows'][3]={hpt:22};ws['!rows'][4]={hpt:22};
   ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:tC-1}},{s:{r:1,c:0},e:{r:1,c:tC-1}},...[0,1,2,3,4,5,6,7].map(c=>({s:{r:3,c},e:{r:4,c}})),...enabledGroups.map((_,gi)=>({s:{r:3,c:8+gi*3},e:{r:3,c:8+gi*3+2}})),{s:{r:tri,c:0},e:{r:tri,c:7}}];
-  const rsR=tri+2;ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rsR+3,c:tC-1}});
+  const rsR=tri+2;ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rsR+4,c:tC-1}});
   ws['!freeze']={xSplit:0,ySplit:5,topLeftCell:'A6',activePane:'bottomLeft',state:'frozen'};
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Azure 견적');
   const base='azure-quote-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);

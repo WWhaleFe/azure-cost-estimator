@@ -276,7 +276,7 @@ export function msCreatedAtText(date) {
  * 견적 행 배열 → MS 내보내기 모델.
  * @param rows  앱의 견적 행
  * @param opts  {
- *   planKey, currency, regionLabelMap, vmSpec,
+ *   planKey, currency, regionLabelMap, vmSpec, formulas,
  *   calc(item, qty, usage) → {monthly}   // ui-and-bootstrap 의 calcGroup 과 같은 계약
  *   createdAt, licensingProgram, billingAccount, billingProfile, supportMonthly, supportUpfront
  * }
@@ -306,6 +306,7 @@ export function buildMsEstimateModel(rows, opts = {}) {
   return {
     currency,
     planKey,
+    ...(opts.formulas===true?{formulas:true}:{}),
     items,
     support: { monthly: supportMonthly, upfront: supportUpfront },
     licensingProgram: opts.licensingProgram || 'Microsoft Customer Agreement (MCA)',
@@ -351,7 +352,8 @@ function rowXml(r, cells) {
     const ref = `${COL_LETTERS[i]}${r}`;
     const c = cells[i];
     if (!c) { out += `<c r="${ref}" s="${padStyle(i)}"/>`; continue; }
-    if (c.t === 's') out += `<c r="${ref}" s="${c.s}" t="s"><v>${c.v}</v></c>`;
+    if (c.f) out += `<c r="${ref}" s="${c.s}"><f>${xmlEscape(c.f)}</f><v>${c.v}</v></c>`;
+    else if (c.t === 's') out += `<c r="${ref}" s="${c.s}" t="s"><v>${c.v}</v></c>`;
     else if (c.v === undefined || c.v === null) out += `<c r="${ref}" s="${c.s}"/>`;
     else out += `<c r="${ref}" s="${c.s}"><v>${c.v}</v></c>`;
   }
@@ -412,6 +414,10 @@ export function buildMsSheetParts(model) {
   put(rTotal, [null, null, null,
     { s: 14, t: 's', v: S('Total') }, { s: 12 },
     numCell(15, model.totalMonthly), numCell(15, model.totalUpfront)]);
+  if(model.formulas){
+    rows.get(rTotal)[5].f=`SUM(F4:F${rSupport})`;
+    rows.get(rTotal)[6].f=`SUM(G4:G${rSupport})`;
+  }
 
   // 면책 블록(한 줄 띄고 라벨 → 본문 → 생성 시각 → 회색 여백 한 줄)
   const rDisclaimer = rTotal + 2;
