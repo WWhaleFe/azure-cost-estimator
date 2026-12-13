@@ -2,6 +2,12 @@
 
 버전 번호는 정수 체계(vNN)를 따릅니다. 새 버전을 맨 위에 추가합니다.
 
+## v137 - 2026-12-14
+- feat: **Vercel Web Analytics 추가** - 방문자 수를 몰라서 광고·후원 수익화 여부를 판단할 수 없었다. `index.html` `<head>`에 Vercel 공식 HTML 스니펫(`window.va` 큐 + `/_vercel/insights/script.js` defer)을 넣었다. 의존성 추가 없음
+  - 쿠키 없이 익명 방문 정보만 집계, 견적 표 내용은 보내지 않는다. README 주의 사항의 "외부 송신 없음" 문구를 이에 맞게 고쳤다
+  - 집계는 Vercel 대시보드 Analytics → Enable 후 시작된다. 켜기 전·로컬에서는 스크립트가 404로 끝나며 앱 동작에 영향 없음
+- 영향 파일: index.html, README.md, CHANGELOG.md
+
 ## v136 — 2026-11-05
 - feat: **Azure Virtual Desktop 카테고리를 고르면 옵션 패널 맨 위에 안내 표시** — AVD 카테고리에는 세션 호스트 VM 선택이 없어 VM 견적이 빠진 것처럼 보였다. 사용 형태별로 필요한 행을 정리해 보여 준다
   - 사내 직원 사용: 세션 호스트 VM 필요 · AVD 행 불필요(접속 권한이 M365/Windows E3·E5 등에 포함)
