@@ -2,6 +2,13 @@
 
 버전 번호는 정수 체계(vNN)를 따릅니다. 새 버전을 맨 위에 추가합니다.
 
+## v139 - 2026-12-14
+- feat: **파비콘 추가** - 브라우저 탭·북마크에 기본 빈 아이콘이 보였다. 시안 4개 중 "구름 + 가격 막대"를 골랐다. `#0078d4` 바탕의 흰 구름 위에 용량제·절약 플랜·예약 그룹 색 막대 3개를 올려 클라우드 비용 비교를 나타낸다
+  - `public/favicon.svg`(원본), `public/favicon.ico`(16·32 PNG 내장), `public/apple-touch-icon.png`(180, iOS가 모서리를 깎으므로 정사각형)
+  - `index.html` `<head>`에 `<link rel="icon">` 2개와 `apple-touch-icon` 연결. Vite `base: './'`에 맞춰 빌드 결과는 `./favicon.svg` 같은 상대 경로다
+- 영향 파일: public/favicon.svg, public/favicon.ico, public/apple-touch-icon.png, index.html, DESIGN.md, CHANGELOG.md
+- 검증: `vite build` 후 `dist/`에 세 파일 포함, `vite preview`에서 세 파일 모두 200 응답, `npm test` 247 pass / 9 skip
+
 ## v138 - 2026-12-14
 - feat: **기본 엑셀 내보내기의 월·연 비용과 합계를 수식으로 저장** - 엑셀에서 단가·Qty·Hours를 고치면 월·연 비용과 합계가 다시 계산되게 했다. 계산된 숫자도 셀 값으로 보존해 재계산하지 않는 뷰어에서도 금액이 보인다
   - 일반 요금은 단가×Qty×Hours, 연 비용은 월 비용×12, 그룹별 월·연 합계는 SUM 수식이다. 데이터가 없으면 합계에 숫자 0을 넣는다
